@@ -2,6 +2,7 @@ import { readNotificationIds, resolveNotificationRoute } from "./route";
 
 const CHAT = "/(contractor)/offer-chat/[offerId]";
 const JOB = "/(contractor)/jobs/[id]";
+const OPEN_JOBS = "/(contractor)/(tabs)/open";
 
 /**
  * The push payload crosses a service boundary no shared schema covers, so this
@@ -74,6 +75,24 @@ describe("resolveNotificationRoute", () => {
       pathname: JOB,
       params: { id: "j1" },
     });
+  });
+
+  // The daily digest and "jobs are back" are about no job in particular, so
+  // they carry no id — the type is all there is to route by.
+  it("routes a new-jobs notification without an id to the Open Jobs feed", () => {
+    expect(resolveNotificationRoute({ type: "new_jobs" })).toEqual({
+      pathname: OPEN_JOBS,
+      params: {},
+      // A tab is switched to, not pushed on top of the screen in front.
+      tab: true,
+    });
+  });
+
+  // "New job near you" names the one job it is about.
+  it("still opens the job when a new-jobs notification names one", () => {
+    expect(resolveNotificationRoute({ type: "new_jobs", jobId: "j1" })).toEqual(
+      { pathname: JOB, params: { id: "j1" } },
+    );
   });
 
   it("gives back nothing when there is nothing to navigate to", () => {
