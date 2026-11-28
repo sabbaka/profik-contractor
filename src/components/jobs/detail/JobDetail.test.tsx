@@ -5,7 +5,7 @@ import { renderWithProviders } from "@/src/test-utils/renderWithProviders";
 import { formatCzk } from "@/src/utils/currency";
 import { fireEvent, screen, waitFor } from "@testing-library/react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { Alert } from "react-native";
+import { Alert, AppState } from "react-native";
 import { JobDetail } from "./JobDetail";
 
 // The location card draws a native map, and react-native-maps asserts its
@@ -79,6 +79,8 @@ const routes = (overrides: MockRoutes = {}): MockRoutes => {
   return {
     [`GET /jobs/${JOB.id}`]: { body: JOB },
     "GET /auth/me": { body: ME },
+    // A signed-in reader opening the job is recorded — see useMarkJobViewed.
+    [`POST /jobs/${JOB.id}/view`]: { status: 204 },
     [`GET /offers/job/${JOB.id}/my`]: () => ({ body: sent }),
     "POST /offers": ({ body }) => {
       sent = offerFrom(body as { price: number; message?: string });
@@ -117,6 +119,29 @@ describe("Job detail", () => {
 
   // The client wizard's "this week" preset stores both ends of the week: any
   // day between them will do. The hero used to print "Sep 15, 2026 +1".
+  it("records that a signed-in reader opened the job", async () => {
+    // jest's AppState has no state at all; on a phone an open app is active,
+    // and the view is only sent from one that is.
+    Object.defineProperty(AppState, "currentState", {
+      configurable: true,
+      value: "active",
+    });
+    const api = mockApi(routes());
+    await renderWithProviders(<JobDetail />, { authed: true });
+
+    await waitFor(() =>
+      expect(
+        api.mock.calls.some(([input]) => {
+          const request = input as Request;
+          return (
+            request.method === "POST" &&
+            request.url.endsWith(`/jobs/${JOB.id}/view`)
+          );
+        }),
+      ).toBe(true),
+    );
+  });
+
   it("states a span of dates as a span", async () => {
     mockApi(
       routes({

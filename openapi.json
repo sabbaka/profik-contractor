@@ -2578,6 +2578,107 @@
           "app-config"
         ]
       }
+    },
+    "/users/me/presence": {
+      "post": {
+        "description": "Call on launch and on every return from the background. The app is taken from the session. Calls within five minutes of the last one are accepted and ignored.",
+        "operationId": "reportPresence",
+        "parameters": [],
+        "responses": {
+          "204": {
+            "description": "Recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Report that the signed-in user has the app open",
+        "tags": [
+          "Activity"
+        ]
+      }
+    },
+    "/jobs/{id}/view": {
+      "post": {
+        "description": "Called by Profik Pro when the job screen opens. Accepted and ignored for the caller’s own job.",
+        "operationId": "recordJobView",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "description": "Job ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "404": {
+            "description": "Job not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Record that the caller opened this job’s details",
+        "tags": [
+          "Activity"
+        ]
+      }
+    },
+    "/offers/job/{jobId}/seen": {
+      "post": {
+        "description": "Called by the client app when the list of offers for a job opens. Offers created after this call are unseen.",
+        "operationId": "markOffersSeen",
+        "parameters": [
+          {
+            "name": "jobId",
+            "required": true,
+            "in": "path",
+            "description": "Job ID",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Recorded"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Not your job"
+          },
+          "404": {
+            "description": "Job not found"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Mark every offer on this job as seen by its owner",
+        "tags": [
+          "Activity"
+        ]
+      }
     }
   },
   "info": {

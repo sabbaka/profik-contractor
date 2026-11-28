@@ -544,6 +544,21 @@ export const profikApi = createApi({
         method: "DELETE",
       }),
     }),
+    /**
+     * "This person has the app open." No body: the server reads the user and
+     * the app from the session. Nothing is cached from it and nothing is
+     * invalidated — see `useAppPresence`.
+     */
+    reportPresence: builder.mutation<void, void>({
+      query: () => ({ url: "/users/me/presence", method: "POST" }),
+    }),
+    /**
+     * CONTRACTOR: this job's details were opened. Changes nothing the app
+     * shows, so it invalidates nothing — see `useMarkJobViewed`.
+     */
+    markJobViewed: builder.mutation<void, string>({
+      query: (jobId) => ({ url: `/jobs/${jobId}/view`, method: "POST" }),
+    }),
     deleteAccount: builder.mutation<void, void>({
       query: () => ({ url: "/users/me", method: "DELETE" }),
     }),
@@ -680,6 +695,8 @@ export const {
   useGetPaymentHistoryInfiniteQuery,
   useRegisterPushTokenMutation,
   useUnregisterPushTokenMutation,
+  useReportPresenceMutation,
+  useMarkJobViewedMutation,
   useDeleteAccountMutation,
   useUpdateProfileMutation,
   useUploadAvatarMutation,

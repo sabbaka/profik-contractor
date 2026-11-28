@@ -30,6 +30,7 @@ import { JobReviewCard } from "./JobReviewCard";
 import { RatingStars } from "./RatingStars";
 import { ReviewSheet } from "./ReviewSheet";
 import { useJobOffer } from "./hooks/useJobOffer";
+import { useMarkJobViewed } from "./hooks/useMarkJobViewed";
 import { useJobReview } from "./hooks/useJobReview";
 
 export const JobDetail = () => {
@@ -54,6 +55,8 @@ export const JobDetail = () => {
     // not a live listener — can catch it.
     refetchOnFocus: true,
   });
+
+  useMarkJobViewed({ jobId: id, enabled: Boolean(job) });
 
   const {
     nameSheetProps,

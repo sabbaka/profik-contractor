@@ -39,6 +39,7 @@ import {
 import { getCachedTerms, setCachedTerms } from "@/src/utils/termsStorage";
 import { useMeQuery } from "@/src/api/profikApi";
 import { UpdateRequiredGate } from "@/src/components/appUpdate/UpdateRequiredGate";
+import { useAppPresence } from "@/src/hooks/useAppPresence";
 import { usePushNotifications } from "@/src/hooks/usePushNotifications";
 import { ThemeProvider, useThemeColors, useThemeMode } from "@/src/theme";
 import {
@@ -122,6 +123,7 @@ function AuthGate({ children }: { children: React.ReactNode }) {
   >(undefined);
 
   usePushNotifications(token);
+  useAppPresence(token);
   useAnalyticsContext();
 
   // The first /auth/me this app makes at launch. Nothing waits on it — the
