@@ -344,6 +344,7 @@
       "message": "Napište zprávu..."
     },
     "yourOffer": "Vaše reakce {{price}}",
+    "chooseHint": "Domluvili jste se? Požádejte klienta, ať vás v aplikaci vybere tlačítkem „Vybrat profíka“. Do té doby je zakázka otevřená i ostatním.",
     "openJob": "Otevřít detail zakázky",
     "blockedBody": "V této konverzaci nemůžete posílat zprávy."
   },

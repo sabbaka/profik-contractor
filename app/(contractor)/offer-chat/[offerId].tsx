@@ -407,6 +407,29 @@ export default function OfferChatRoute() {
         </Pressable>
       ) : null}
 
+      {/* Clients agreed on a day here and never pressed the button that books
+          the PRO, so the job stayed open to everyone else. Only the PRO can
+          nudge them, so the hint names the client's button. Shown only while
+          the offer can still be chosen — a push opens the chat without the
+          statuses, and then it says nothing rather than guess. A refusal
+          learned while the chat is open wins over the snapshot. */}
+      {offerStatus === "pending" &&
+      jobStatus === "open" &&
+      !closed &&
+      !blocked ? (
+        <YStack
+          paddingHorizontal={16}
+          paddingVertical={10}
+          backgroundColor={colors.bgCard}
+          borderBottomWidth={1}
+          borderBottomColor={colors.borderSubtle}
+        >
+          <Text variant="caption" style={{ color: colors.textPrimary }}>
+            {t("chat.chooseHint")}
+          </Text>
+        </YStack>
+      ) : null}
+
       {/* Wraps the list and the composer, never the header or the job banner —
           `padding` shrinks what it wraps, so anything else inside would be
           squeezed off the top. "padding" on both platforms: this one rides the

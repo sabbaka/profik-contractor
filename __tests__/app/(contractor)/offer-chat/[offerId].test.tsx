@@ -146,6 +146,80 @@ describe("Offer chat", () => {
     });
   });
 
+  describe("asking the client to choose", () => {
+    // Clients agreed on a day in the chat and never pressed the button that
+    // books the PRO, so the job stayed open to everyone else. The PRO is the
+    // one who can ask, and the hint names the client's button to ask for.
+    const HINT =
+      "Agreed on the job? Ask the client to tap “Choose this PRO” in the app. Until then the job stays open to other PROs.";
+
+    it("shows the hint while the offer is pending on an open job", async () => {
+      mockApi(routes(HISTORY));
+      await renderWithProviders(<OfferChatRoute />, { authed: true });
+
+      expect(await screen.findByText(HINT)).toBeOnTheScreen();
+    });
+
+    it("drops it once the client has chosen", async () => {
+      jest.mocked(useLocalSearchParams).mockReturnValue({
+        offerId: OFFER_ID,
+        jobId: "job-42",
+        offerStatus: "accepted",
+        jobStatus: "in_progress",
+        clientName: "Petr Svoboda",
+      });
+      mockApi(routes(HISTORY));
+      await renderWithProviders(<OfferChatRoute />, { authed: true });
+
+      expect(
+        await screen.findByText("Dobrý den, zvládnete to v pondělí dopoledne?"),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText(HINT)).toBeNull();
+    });
+
+    it("drops it once the server says the conversation is over", async () => {
+      silenceLoggedError();
+      mockApi(
+        routes(HISTORY, {
+          [`POST /offers/${OFFER_ID}/messages`]: {
+            status: 403,
+            body: {
+              statusCode: 403,
+              code: "offer.conversationClosed",
+              message: "Conversation is closed",
+            },
+          },
+        }),
+      );
+      await renderWithProviders(<OfferChatRoute />, { authed: true });
+      expect(await screen.findByText(HINT)).toBeOnTheScreen();
+
+      await fireEvent.changeText(
+        screen.getByPlaceholderText("Write a message..."),
+        "Jste tam?",
+      );
+      await fireEvent.press(
+        screen.getByRole("button", { name: "Send message" }),
+      );
+
+      expect(
+        await screen.findByText("This conversation is closed"),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText(HINT)).toBeNull();
+    });
+
+    it("says nothing when a push opened the chat without the statuses", async () => {
+      jest.mocked(useLocalSearchParams).mockReturnValue({ offerId: OFFER_ID });
+      mockApi(routes(HISTORY));
+      await renderWithProviders(<OfferChatRoute />, { authed: true });
+
+      expect(
+        await screen.findByText("Dobrý den, zvládnete to v pondělí dopoledne?"),
+      ).toBeOnTheScreen();
+      expect(screen.queryByText(HINT)).toBeNull();
+    });
+  });
+
   it("invites the first message when there is none", async () => {
     const api = mockApi(routes([]));
     await renderWithProviders(<OfferChatRoute />, { authed: true });
