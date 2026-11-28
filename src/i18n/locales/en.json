@@ -344,6 +344,7 @@
       "message": "Write a message..."
     },
     "yourOffer": "Your response {{price}}",
+    "chooseHint": "Agreed on the job? Ask the client to tap “Choose this PRO” in the app. Until then the job stays open to other PROs.",
     "openJob": "Open job details",
     "blockedBody": "You can't send messages in this conversation."
   },
