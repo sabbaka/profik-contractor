@@ -7,6 +7,7 @@ import {
 import {
   isChatOnScreen,
   isTransientPushError,
+  NEW_JOBS_TYPE,
   readNotificationIds,
   resolveNotificationRoute,
 } from "@/src/features/notifications";
@@ -265,6 +266,16 @@ function useNotificationRouting(token: string | null) {
     handledRef.current = identifier;
     if (!target) return;
 
+    if (target.tab) {
+      // Back to the tabs first, then to the one the push is about. Pushing a
+      // tab route from a job or a chat would stack a second tab navigator on
+      // top of it — see `NotificationRoute.tab`. Already inside the tabs
+      // there is nothing to dismiss and `navigate` just switches tab.
+      if (router.canDismiss()) router.dismissAll();
+      router.navigate(target.pathname as any);
+      return;
+    }
+
     router.push({ pathname: target.pathname, params: target.params } as any);
   }, [response, isNavigationReady, token]);
 }
@@ -341,6 +352,13 @@ function useNotificationInvalidation(token: string | null) {
             { type: "Offers", id: "LIST" },
             "Jobs",
           );
+        }
+
+        if (pushType === NEW_JOBS_TYPE) {
+          // The digest names no job, so nothing above caught it — and the
+          // feed it announces is a mounted tab, which `refetchOnFocus` only
+          // refreshes when the app itself comes back to the foreground.
+          tags.push({ type: "Jobs", id: "LIST" }, "Jobs");
         }
 
         if (tags.length === 0) return;

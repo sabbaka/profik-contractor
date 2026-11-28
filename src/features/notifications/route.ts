@@ -38,12 +38,25 @@ export function readNotificationIds(data: unknown): {
 }
 
 /**
+ * What the backend's new-jobs chain puts in `type`
+ * (`push-chains/chains/pro-new-jobs.chain.ts` in profik_backend).
+ */
+export const NEW_JOBS_TYPE = "new_jobs";
+
+function readType(data: unknown): string | undefined {
+  if (!data || typeof data !== "object") return undefined;
+  const type = (data as Record<string, unknown>).type;
+  return typeof type === "string" ? type : undefined;
+}
+
+/**
  * Turns a notification's `data` into the screen it is about, or null when it
  * carries nothing to navigate to.
  *
  * Resolution is by id rather than by event name on purpose: a notification
  * about an offer's chat carries an offerId whatever the server calls the
  * event, so renaming events on the backend cannot silently break routing.
+ * Only a payload with no id at all falls back to its type.
  *
  * A chat wins over a job when both ids are present — the more specific
  * destination is the one the notification was about. The chat route goes
@@ -65,6 +78,14 @@ export function resolveNotificationRoute(
       pathname: "/(contractor)/jobs/[id]",
       params: { id: jobId },
     };
+  }
+
+  // The one push routed by its type: the new-jobs digest and "jobs are back"
+  // are about no job in particular, so they carry no id to go by. Checked
+  // last on purpose — "new job near you" has the same type and names its
+  // job, and that one should open the job.
+  if (readType(data) === NEW_JOBS_TYPE) {
+    return { pathname: "/(contractor)/(tabs)/open", params: {}, tab: true };
   }
 
   return null;

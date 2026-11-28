@@ -2,6 +2,8 @@ import { act, renderHook, waitFor } from "@testing-library/react-native";
 import * as Notifications from "expo-notifications";
 import * as Sentry from "@sentry/react-native";
 import { AppState, type AppStateStatus } from "react-native";
+import { router, useRootNavigationState, useSegments } from "expo-router";
+import { profikApi } from "@/src/api/profikApi";
 import { logError } from "@/src/utils/logger";
 import { usePushNotifications } from "./usePushNotifications";
 
@@ -20,8 +22,8 @@ jest.mock("expo-notifications", () => ({
   setNotificationChannelAsync: jest.fn(),
   getExpoPushTokenAsync: jest.fn(),
   AndroidImportance: { MAX: 5 },
-  useLastNotificationResponse: () => null,
-  addNotificationReceivedListener: () => ({ remove: jest.fn() }),
+  useLastNotificationResponse: jest.fn(() => null),
+  addNotificationReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
 
 jest.mock("expo-device", () => ({ isDevice: true }));
@@ -31,9 +33,14 @@ jest.mock("expo-constants", () => ({
 }));
 
 jest.mock("expo-router", () => ({
-  router: { push: jest.fn() },
-  useRootNavigationState: () => undefined,
-  useSegments: () => [],
+  router: {
+    push: jest.fn(),
+    navigate: jest.fn(),
+    dismissAll: jest.fn(),
+    canDismiss: jest.fn(() => false),
+  },
+  useRootNavigationState: jest.fn(() => undefined),
+  useSegments: jest.fn(() => []),
 }));
 
 jest.mock("react-redux", () => ({ useDispatch: () => jest.fn() }));
@@ -436,5 +443,78 @@ describe("usePushNotifications registration", () => {
 
     expect(notifications.getPermissionsAsync).not.toHaveBeenCalled();
     expect(mockRegisterPushToken).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * The push about new jobs is the one notification that names nothing: no job,
+ * no chat. Both halves of the hook that go by ids need telling about it.
+ */
+describe("a push about new jobs", () => {
+  const OPEN_JOBS = "/(contractor)/(tabs)/open";
+
+  /** Plays a tap on a notification carrying `data`, with the app ready. */
+  const tap = async (data: unknown) => {
+    jest
+      .mocked(useRootNavigationState)
+      .mockReturnValue({ key: "root" } as never);
+    jest.mocked(useSegments).mockReturnValue(["(contractor)"] as never);
+    notifications.useLastNotificationResponse.mockReturnValue({
+      notification: { request: { identifier: "n-1", content: { data } } },
+    } as never);
+    await renderHook(() => usePushNotifications("auth-token"));
+    await settle();
+  };
+
+  afterEach(() => {
+    jest.mocked(useRootNavigationState).mockReturnValue(undefined as never);
+    jest.mocked(useSegments).mockReturnValue([] as never);
+    notifications.useLastNotificationResponse.mockReturnValue(null as never);
+    jest.mocked(router.canDismiss).mockReturnValue(false);
+  });
+
+  it("switches to the Open Jobs tab instead of pushing it", async () => {
+    await tap({ type: "new_jobs" });
+
+    expect(router.navigate).toHaveBeenCalledWith(OPEN_JOBS);
+    expect(router.dismissAll).not.toHaveBeenCalled();
+    // Pushed, the tabs would mount a second time on top of the first.
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it("leaves a job or a chat first when one is in front", async () => {
+    jest.mocked(router.canDismiss).mockReturnValue(true);
+
+    await tap({ type: "new_jobs" });
+
+    expect(router.dismissAll).toHaveBeenCalledTimes(1);
+    expect(router.navigate).toHaveBeenCalledWith(OPEN_JOBS);
+    expect(
+      jest.mocked(router.dismissAll).mock.invocationCallOrder[0],
+    ).toBeLessThan(jest.mocked(router.navigate).mock.invocationCallOrder[0]);
+  });
+
+  it("still pushes the job when the push names one", async () => {
+    await tap({ type: "new_jobs", jobId: "j1" });
+
+    expect(router.push).toHaveBeenCalledWith({
+      pathname: "/(contractor)/jobs/[id]",
+      params: { id: "j1" },
+    });
+    expect(router.navigate).not.toHaveBeenCalled();
+  });
+
+  it("refreshes the feed when it arrives with the app open", async () => {
+    await renderHook(() => usePushNotifications("auth-token"));
+    await settle();
+    const received = jest.mocked(Notifications.addNotificationReceivedListener)
+      .mock.calls[0][0] as (notification: unknown) => void;
+
+    received({ request: { content: { data: { type: "new_jobs" } } } });
+
+    expect(profikApi.util.invalidateTags).toHaveBeenCalledWith([
+      { type: "Jobs", id: "LIST" },
+      "Jobs",
+    ]);
   });
 });
