@@ -1,4 +1,8 @@
-import { AndroidConfig, withStringsXml } from "expo/config-plugins";
+import {
+  AndroidConfig,
+  withGradleProperties,
+  withStringsXml,
+} from "expo/config-plugins";
 import type { ConfigPlugin } from "expo/config-plugins";
 
 const GOOGLE_MAPS_API_KEY =
@@ -28,6 +32,30 @@ const withAndroidDisplayName: ConfigPlugin = (config) =>
       ],
       config.modResults,
     );
+    return config;
+  });
+
+// R8 for Android release builds: shrinks and obfuscates the Java/Kotlin code
+// (the JS is Hermes bytecode either way). Off by default in the Expo template,
+// and Play flags that — "DEX code optimization is below our threshold",
+// obfuscation at 1%, to be fixed by February 2027. The template's
+// app/build.gradle reads both properties; expo-build-properties would only
+// write the same two lines. Native only — reaches users with a store build,
+// never an OTA update. The mapping file goes to Sentry through the Sentry
+// Android Gradle Plugin below, or native Android stack traces turn unreadable.
+const R8_GRADLE_PROPERTIES = {
+  "android.enableMinifyInReleaseBuilds": "true",
+  "android.enableShrinkResourcesInReleaseBuilds": "true",
+};
+
+const withAndroidR8: ConfigPlugin = (config) =>
+  withGradleProperties(config, (config) => {
+    for (const [key, value] of Object.entries(R8_GRADLE_PROPERTIES)) {
+      config.modResults = config.modResults.filter(
+        (item) => item.type !== "property" || item.key !== key,
+      );
+      config.modResults.push({ type: "property", key, value });
+    }
     return config;
   });
 
@@ -114,6 +142,7 @@ const config = {
   },
   plugins: [
     withAndroidDisplayName,
+    withAndroidR8,
     "expo-router",
     [
       "expo-splash-screen",
@@ -168,6 +197,19 @@ const config = {
         // upload only runs on builds where SENTRY_AUTH_TOKEN is set.
         organization: "profik",
         project: "profik-contractor",
+        // Uploads the R8 mapping file, so obfuscated Java/Kotlin frames in
+        // Sentry read as real class names. Every release build tries the
+        // upload, token or not; SENTRY_ALLOW_FAILURE in eas.json is what keeps
+        // a failed one from failing the build, and SENTRY_DISABLE_AUTO_UPLOAD
+        // skips it on a local release build.
+        experimental_android: {
+          enableAndroidGradlePlugin: true,
+          autoUploadProguardMapping: true,
+          includeProguardMapping: true,
+          uploadNativeSymbols: false,
+          autoUploadNativeSymbols: false,
+          includeNativeSources: false,
+        },
       },
     ],
   ],
