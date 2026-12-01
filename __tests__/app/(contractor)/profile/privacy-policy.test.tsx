@@ -16,4 +16,30 @@ describe("privacy policy summary", () => {
       /RevenueCat \(verifying App Store purchases\)/,
     );
   });
+
+  // Location is read only when the distance filter is switched on, to filter
+  // the feed. The summary promised a position on the map and a distance to
+  // each job, neither of which the app shows.
+  it("says what the device location is really used for", async () => {
+    await renderWithProviders(<PrivacyPolicyScreen />);
+
+    expect(screen.queryByText(/how far each job is/i)).toBeNull();
+    expect(
+      screen.getByText(/only when you turn on the distance filter/i),
+    ).toBeTruthy();
+  });
+
+  // Written against the policy published on 1 December 2026, which names the
+  // SMS and e-mail providers and the team's admin tool, and says what is left
+  // behind once an account is deleted.
+  it("follows the policy edition of 1 December 2026", async () => {
+    await renderWithProviders(<PrivacyPolicyScreen />);
+
+    const sharing = screen.getByText(/Stripe \(card payments on Android\)/);
+    expect(sharing).toHaveTextContent(/Twilio \(SMS/);
+    expect(sharing).toHaveTextContent(/Resend \(/);
+    expect(sharing).toHaveTextContent(/Retool \(/);
+    expect(screen.getByText(/one-way fingerprint/i)).toBeTruthy();
+    expect(screen.getByText(/1 December 2026/)).toBeTruthy();
+  });
 });
