@@ -1,9 +1,12 @@
 import {
   AndroidConfig,
+  withDangerousMod,
   withGradleProperties,
   withStringsXml,
 } from "expo/config-plugins";
 import type { ConfigPlugin } from "expo/config-plugins";
+import { readFile, writeFile } from "fs/promises";
+import { join } from "path";
 
 const GOOGLE_MAPS_API_KEY =
   process.env.GOOGLE_MAPS_API_KEY ||
@@ -58,6 +61,41 @@ const withAndroidR8: ConfigPlugin = (config) =>
     }
     return config;
   });
+
+// R8 also renames classes, and expo builds an Android error's `code` from its
+// exception's class name (`CodedException.inferCode`): with R8 on,
+// `CurrentLocationIsUnavailableException` reaches JS as `ERR_<two letters>`
+// instead of `ERR_CURRENT_LOCATION_IS_UNAVAILABLE`, and every check on such a
+// code stops matching. That is how PROFIK-CONTRACTOR-4 came back in 1.1.18,
+// the first R8 build. Expo's own consumer rules keep the base class but not
+// its subclasses' names, so this keeps them. Prebuild writes the template's
+// proguard-rules.pro fresh on --clean and leaves it on a plain run, hence the
+// check for a copy already there.
+const R8_KEEP_RULE =
+  "-keepnames class * extends expo.modules.kotlin.exception.CodedException";
+
+export function addR8KeepRules(contents: string): string {
+  if (contents.includes(R8_KEEP_RULE)) return contents;
+  return `${contents}
+# expo infers error codes from exception class names (app.config.ts)
+${R8_KEEP_RULE}
+`;
+}
+
+export const withAndroidR8KeepRules: ConfigPlugin = (config) =>
+  withDangerousMod(config, [
+    "android",
+    async (config) => {
+      const file = join(
+        config.modRequest.platformProjectRoot,
+        "app",
+        "proguard-rules.pro",
+      );
+      const contents = await readFile(file, "utf8");
+      await writeFile(file, addR8KeepRules(contents));
+      return config;
+    },
+  ]);
 
 // One number for the whole release. It lives in package.json rather than here
 // because npm ci fails when package.json and the lockfile disagree — so
@@ -143,6 +181,7 @@ const config = {
   plugins: [
     withAndroidDisplayName,
     withAndroidR8,
+    withAndroidR8KeepRules,
     "expo-router",
     [
       "expo-splash-screen",

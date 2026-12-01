@@ -37,6 +37,47 @@ async function resolvedGradleProperties(): Promise<Map<string, string>> {
   );
 }
 
+describe("R8 keep rules", () => {
+  // The template's android/app/proguard-rules.pro, as prebuild writes it.
+  const template = "# Add project specific ProGuard rules here.\n";
+
+  it("keeps the names of expo's coded exceptions", () => {
+    const { addR8KeepRules } = require("../app.config");
+    expect(addR8KeepRules(template)).toContain(
+      "-keepnames class * extends expo.modules.kotlin.exception.CodedException",
+    );
+  });
+
+  it("adds them once, however often prebuild runs", () => {
+    const { addR8KeepRules } = require("../app.config");
+    const once = addR8KeepRules(template);
+    expect(addR8KeepRules(once)).toBe(once);
+  });
+
+  // The introspection above skips dangerous mods, so this runs the plugin for
+  // real, against a throwaway android/ holding only the rules file.
+  it("are written by the plugin prebuild runs", async () => {
+    const { mkdtemp, mkdir, writeFile, readFile } = require("fs/promises");
+    const { tmpdir } = require("os");
+    const { compileModsAsync } = require("expo/config-plugins");
+    const config = require("../app.config");
+    expect(config.default.plugins).toContain(config.withAndroidR8KeepRules);
+
+    const projectRoot = await mkdtemp(join(tmpdir(), "r8-keep-"));
+    const rules = join(projectRoot, "android", "app", "proguard-rules.pro");
+    await mkdir(join(projectRoot, "android", "app"), { recursive: true });
+    await writeFile(rules, template);
+    await compileModsAsync(
+      config.withAndroidR8KeepRules({ name: "x", slug: "x" }),
+      { projectRoot, platforms: ["android"], assertMissingModProviders: false },
+    );
+
+    expect(await readFile(rules, "utf8")).toContain(
+      "-keepnames class * extends expo.modules.kotlin.exception.CodedException",
+    );
+  });
+});
+
 describe("Android release build", () => {
   it("runs R8: minifies the code and shrinks resources", async () => {
     const properties = await resolvedGradleProperties();
