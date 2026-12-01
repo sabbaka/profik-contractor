@@ -206,11 +206,32 @@ A store `.ipa` will not run on a simulator — wrong architecture slice and a
 provisioning profile it cannot satisfy. Do not try to reuse a production
 artifact for this.
 
-## Claude does not release
+## Claude releases on the user's command
 
-Do not run `npm version`, create a tag, or push one unless the user asks in
-those words. The same holds for `eas update`, `eas update:republish`,
-`eas update:roll-back-to-embedded` and `eas channel:*` — an update reaches users
-without passing a review queue first, which makes publishing one more immediate
-than tagging, not less. Preparing a release and performing one are different
-acts, and only the first is ever implied.
+Since 2026-12-01 Claude performs releases itself, but only when the user asks
+for one in the conversation ("выпусти", "сделай OTA", "откати"). That covers
+`npm version`, creating and pushing a tag, `eas update`, `eas update:edit`,
+`eas update:republish`, `eas update:roll-back-to-embedded` and `eas channel:*`.
+The command covers the release it names (which app, which version, update or
+build) and nothing after it. Preparing a release (the gate diff, the version,
+the message) is always fine; performing one is never implied by a merge, a
+fixed card or an earlier release. Neither the bug pipeline (`fix-bug`,
+`bug-sweep`) nor a scheduled run ever releases.
+
+Before the step, say in one message what goes where: app, version or runtime
+version, channel, rollout and message. Then:
+
+- **Update.** The gate diff above must be empty, or it is a build: stop and
+  say so. Publish from a clean worktree at the target version, never from a
+  checkout with local changes or `.env.local`, with `--environment production`,
+  then upload the sourcemaps. Start at `--rollout-percentage 10` unless the
+  user named a share; raise it only on the user's word.
+- **Build.** `npm version` and the tag only on a clean `main` that matches
+  `origin/main`; push the tag on its own (`git push origin v<version>`) after
+  the bump commit. The workflow builds and submits from there.
+- **Not included** unless asked in those words: "Submit for review" in App
+  Store Connect, promoting or rolling out a Play track, MIN_VERSION_* and
+  anything else on Render.
+
+Afterwards report what went out: the update group ID or the tag, the rollout
+share, and where to watch it (the EAS build or update page, Sentry).
