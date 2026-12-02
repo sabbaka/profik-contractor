@@ -296,6 +296,12 @@ export interface AppConfig {
   /** Pro is in the App Store, so TestFlight installs are asked to move. */
   proAppStoreLive: boolean;
   /**
+   * Pro on Android sells credit packs through Google Play Billing instead of
+   * the Stripe top-up. Optional: a backend from before the field does not
+   * send it, and that reads as off.
+   */
+  proAndroidPlayBilling?: boolean;
+  /**
    * The oldest version of each app, per platform, that may keep running.
    * Optional: a backend from before the field does not send it.
    */

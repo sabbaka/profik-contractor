@@ -381,7 +381,13 @@
       "pendingTitle": "Čeká na schválení",
       "pendingBody": "Tento nákup musí někdo schválit. Kredity se na zůstatku objeví, jakmile bude schválen.",
       "purchaseFailed": "Nákup se nezdařil. Zkuste to prosím znovu.",
-      "notAllowed": "Nákupy jsou na tomto zařízení vypnuté. Povolit je můžete v Nastavení v části Čas u obrazovky."
+      "notAllowed": "Nákupy jsou na tomto zařízení vypnuté. Povolit je můžete v Nastavení v části Čas u obrazovky.",
+      "bodyAndroid": "Vyberte balíček kreditů. Platba proběhne přes váš účet Google Play.",
+      "secureBodyAndroid": "Platbu zpracovává Google — Profik údaje o vaší kartě nikdy nevidí.",
+      "pendingTitleAndroid": "Platba čeká na dokončení",
+      "pendingBodyAndroid": "Google Play na vaši platbu ještě čeká. Kredity se na zůstatku objeví, jakmile platba proběhne.",
+      "notAllowedAndroid": "Nákupy na tomto zařízení nejsou dostupné. Zkontrolujte, že jste přihlášeni do Google Play a že nákupy nejsou omezené.",
+      "alreadyOwned": "Dřívější nákup tohoto balíčku se ještě zpracovává. Počkejte chvíli, než se kredity připíšou, a zkuste to znovu."
     },
     "errors": {
       "amountRequired": "Částka je povinná",
@@ -486,6 +492,7 @@
     "balanceTitle": "Kredity a platby",
     "balance": "Uchováváme váš zůstatek kreditů a jeho historii včetně identifikátoru platby nebo nákupu. Dozvíme se jen částku nebo zakoupený balíček kreditů a to, zda byla platba později vrácena. Dobití probíhá na externí zabezpečené stránce Stripe Checkout otevřené v prohlížeči — Profik údaje o vaší kartě nevidí ani neukládá.",
     "balanceIos": "Uchováváme váš zůstatek kreditů a jeho historii včetně identifikátoru platby nebo nákupu. Dozvíme se jen částku nebo zakoupený balíček kreditů a to, zda byla platba později vrácena. Na iPhonu se kredity kupují přes App Store společnosti Apple: platbu zpracovává Apple a Profik údaje o vaší kartě nevidí ani neukládá.",
+    "balanceAndroid": "Uchováváme váš zůstatek kreditů a jeho historii včetně identifikátoru platby nebo nákupu. Dozvíme se jen částku nebo zakoupený balíček kreditů a to, zda byla platba později vrácena. Na Androidu se kredity kupují přes Google Play: platbu zpracovává Google a Profik údaje o vaší kartě nevidí ani neukládá.",
     "legalBasisTitle": "Proč vaše údaje zpracováváme",
     "legalBasis": "Pro poskytování Platformy — účet, zakázky, reakce, chat, kredity, hodnocení — jako plnění smlouvy. Pro bezpečnost, prevenci podvodů, vyřizování nahlášení, opravu chyb a statistiky používání jako náš oprávněný zájem. Abychom vám push oznámením připomněli nové zakázky a tutéž připomínku neposílali dvakrát, rovněž jako náš oprávněný zájem; připomínky posíláme jen mezi 8:00 a 21:00. Pro účetní a daňové účely jako zákonnou povinnost. Pro ověření totožnosti na základě vašeho souhlasu, který můžete kdykoli odvolat.",
     "sharingTitle": "Jak jsou vaše údaje sdíleny",
@@ -514,6 +521,7 @@
     "faq4Q": "Jak přidám kredit na zůstatek?",
     "faq4A": "V profilu otevřete Zůstatek, zadejte částku a pokračujte na zabezpečenou platební stránku. Zůstatek se používá k úhradě platformních poplatků.",
     "faq4AIos": "V profilu otevřete Zůstatek, vyberte balíček kreditů a zaplaťte přes App Store. Zůstatek se používá k úhradě platformních poplatků.",
+    "faq4AAndroid": "V profilu otevřete Zůstatek, vyberte balíček kreditů a zaplaťte přes Google Play. Zůstatek se používá k úhradě platformních poplatků.",
     "faq5Q": "Jak smažu svůj účet?",
     "faq5A": "Přejděte do nastavení účtu a sjeďte na Smazat účet. Tím účet trvale odstraníte a akci nelze vrátit zpět.",
     "contactTitle": "Stále potřebujete pomoc?",

@@ -78,8 +78,9 @@ Sentry.init({
 // before any feature code runs.
 setupGlobalErrorHandlers();
 
-// iOS sells credits through the App Store via RevenueCat. A no-op on Android
-// and in a build without EXPO_PUBLIC_REVENUECAT_IOS_KEY.
+// Credits are sold through the platform's store via RevenueCat. A no-op in a
+// build without this platform's key (EXPO_PUBLIC_REVENUECAT_IOS_KEY or
+// EXPO_PUBLIC_REVENUECAT_ANDROID_KEY).
 configurePurchases();
 
 // Hold the native splash until fonts are ready. Without this the splash hides

@@ -381,7 +381,13 @@
       "pendingTitle": "Waiting for approval",
       "pendingBody": "This purchase needs approval. Your credits will appear on your balance once it's approved.",
       "purchaseFailed": "The purchase didn't go through. Please try again.",
-      "notAllowed": "Purchases are turned off on this device. You can allow them in Settings under Screen Time."
+      "notAllowed": "Purchases are turned off on this device. You can allow them in Settings under Screen Time.",
+      "bodyAndroid": "Choose a credit pack. Payment goes through your Google Play account.",
+      "secureBodyAndroid": "Google handles the payment — Profik never sees your card details.",
+      "pendingTitleAndroid": "Payment pending",
+      "pendingBodyAndroid": "Google Play is still waiting for your payment. Your credits will appear on your balance once it goes through.",
+      "notAllowedAndroid": "Purchases aren't available on this device. Check that you're signed in to Google Play and that purchases aren't restricted.",
+      "alreadyOwned": "An earlier purchase of this pack is still being processed. Wait a moment for the credits to arrive, then try again."
     },
     "errors": {
       "amountRequired": "Amount is required",
@@ -486,6 +492,7 @@
     "balanceTitle": "Credits and payments",
     "balance": "We keep your Credit balance and its history, including the identifier of each payment or purchase. We learn only the amount or the pack of Credits you bought, and whether the payment was later refunded. Topping up is completed in an external, secure Stripe checkout page opened in your browser — Profik does not see or store your card details.",
     "balanceIos": "We keep your Credit balance and its history, including the identifier of each payment or purchase. We learn only the amount or the pack of Credits you bought, and whether the payment was later refunded. On iPhone, Credits are bought through Apple's App Store: Apple processes the payment, and Profik does not see or store your card details.",
+    "balanceAndroid": "We keep your Credit balance and its history, including the identifier of each payment or purchase. We learn only the amount or the pack of Credits you bought, and whether the payment was later refunded. On Android, Credits are bought through Google Play: Google processes the payment, and Profik does not see or store your card details.",
     "legalBasisTitle": "Why we process your data",
     "legalBasis": "To provide the Platform — account, Jobs, Responses, chat, Credits, reviews — as performance of a contract. For security, fraud prevention, handling reports, fixing errors and usage statistics, as our legitimate interest. To remind you by push notification about new jobs, and to avoid sending the same reminder twice, also as our legitimate interest; reminders go out only between 8:00 and 21:00. For accounting and tax records, as a legal obligation. For identity verification, based on your consent, which you can withdraw at any time.",
     "sharingTitle": "How your information is shared",
@@ -514,6 +521,7 @@
     "faq4Q": "How do I top up my balance?",
     "faq4A": "Open Balance from your profile, enter an amount, and continue to the secure payment page. Your balance is used to pay platform fees.",
     "faq4AIos": "Open Balance from your profile, choose a credit pack and pay through the App Store. Your balance is used to pay platform fees.",
+    "faq4AAndroid": "Open Balance from your profile, choose a credit pack and pay through Google Play. Your balance is used to pay platform fees.",
     "faq5Q": "How do I delete my account?",
     "faq5A": "Go to Account settings and scroll to Delete account. This permanently removes your account and cannot be undone.",
     "contactTitle": "Still need help?",

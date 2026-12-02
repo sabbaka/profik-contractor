@@ -7,8 +7,10 @@ import {
   Text,
 } from "@/src/components/ui/ui";
 import { useTopupForm } from "@/src/features/balance/forms";
-import type { CreditPurchaseResult } from "@/src/features/balance/hooks";
-import { sellsThroughAppStore } from "@/src/features/balance/purchases";
+import {
+  useSellingStore,
+  type CreditPurchaseResult,
+} from "@/src/features/balance/hooks";
 import { useThemeColors } from "@/src/theme";
 import { track } from "@/src/utils/analytics";
 import { formatCredits } from "@/src/utils/currency";
@@ -31,6 +33,7 @@ import { XStack, YStack } from "tamagui";
 
 export default function BalanceRoute() {
   const { t } = useTranslation();
+  const sellingStore = useSellingStore();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   // Only two of the spec's three values are ever actually navigated with —
@@ -55,7 +58,7 @@ export default function BalanceRoute() {
 
   const onPurchased = (result: CreditPurchaseResult) => {
     if (result.status !== "completed") return;
-    // StoreKit has taken the money, but the webhook may still be on its way;
+    // The store has taken the money, but the webhook may still be on its way;
     // say so rather than show a balance that has not moved yet.
     setSnackbarMsg(
       result.balanceUpdated
@@ -218,9 +221,10 @@ export default function BalanceRoute() {
             <ChevronRight size={18} color={colors.textMuted} />
           </XStack>
         </Pressable>
-        {/* iOS sells credits through In-App Purchase only (App Review
-            guideline 3.1.1): the Stripe form is never shown there. */}
-        {sellsThroughAppStore ? (
+        {/* Where a store sells the credits — iOS always (App Review guideline
+            3.1.1), Android once Play Billing is switched on — the packs are
+            the only way to pay and the Stripe form is never shown. */}
+        {sellingStore ? (
           <CreditPacksCard onPurchased={onPurchased} />
         ) : (
           <YStack

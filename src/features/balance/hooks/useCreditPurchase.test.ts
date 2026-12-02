@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
-import { Alert } from "react-native";
+import { Alert, Platform } from "react-native";
 import { track } from "@/src/utils/analytics";
 import { logError } from "@/src/utils/logger";
 import { useCreditPurchase, type CreditPack } from "./useCreditPurchase";
@@ -66,6 +66,7 @@ jest.mock("react-native-purchases", () => ({
     PURCHASE_CANCELLED_ERROR: "1",
     STORE_PROBLEM_ERROR: "2",
     PURCHASE_NOT_ALLOWED_ERROR: "3",
+    PRODUCT_ALREADY_PURCHASED_ERROR: "6",
     PAYMENT_PENDING_ERROR: "20",
     LOG_OUT_ANONYMOUS_USER_ERROR: "22",
   },
@@ -329,6 +330,20 @@ describe("buying a pack", () => {
     );
   });
 
+  // "Already purchased" has its own words on Google Play only. On iOS it
+  // stays what it always was: a purchase that did not go through.
+  it("treats an already-purchased answer on iOS as any other store failure", async () => {
+    mockPurchases.purchasePackage.mockRejectedValue(storeError("6"));
+    const result = await setUp();
+
+    await buy(result, result.current.packs[0]);
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "common.error",
+      "balance.iap.purchaseFailed",
+    );
+  });
+
   it("does not buy when the identity could not be switched", async () => {
     mockPurchases.logIn.mockRejectedValue(new Error("network"));
     const result = await setUp();
@@ -337,5 +352,103 @@ describe("buying a pack", () => {
 
     expect(outcome).toEqual({ status: "failed" });
     expect(mockPurchases.purchasePackage).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * Android sells the same packs through Google Play Billing once it is switched
+ * on. The flow is the one above; what differs is the key the build carries,
+ * the name the purchase goes under in analytics, and the words that would
+ * otherwise send someone to an iPhone setting.
+ */
+describe("buying a pack through Google Play", () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, "OS", "android");
+    delete process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY;
+    process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY = "goog_test";
+  });
+
+  afterEach(() => {
+    delete process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY;
+  });
+
+  it("lists the packs with the Android key alone", async () => {
+    const result = await setUp();
+
+    expect(result.current.state).toBe("ready");
+    expect(result.current.packs).toHaveLength(4);
+  });
+
+  it("is unavailable in a build without the Android key", async () => {
+    delete process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY;
+    // An iOS key in the environment is not this platform's key.
+    process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY = "appl_test";
+    const result = await setUp();
+
+    expect(result.current.state).toBe("unavailable");
+  });
+
+  it("reports the purchase as a Google Play one", async () => {
+    const result = await setUp();
+
+    const outcome = await buy(result, result.current.packs[1]);
+
+    expect(outcome).toEqual({
+      status: "completed",
+      balanceUpdated: true,
+      newBalance: 349,
+    });
+    expect(track).toHaveBeenCalledWith("balance_topup_payment_completed", {
+      amount_kc: 249,
+      balance_after_kc: 349,
+      provider: "google_play",
+      product_id: "profik.credits.249",
+    });
+  });
+
+  // On Play a pending purchase is a slow payment — cash at a shop, a bank
+  // transfer — not someone's approval.
+  it("says a pending payment is Google Play still waiting for the money", async () => {
+    mockPurchases.purchasePackage.mockRejectedValue(storeError("20"));
+    const result = await setUp();
+
+    const outcome = await buy(result, result.current.packs[0]);
+
+    expect(outcome).toEqual({ status: "pending" });
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "balance.iap.pendingTitleAndroid",
+      "balance.iap.pendingBodyAndroid",
+    );
+  });
+
+  it("does not send an Android user to Screen Time when purchases are off", async () => {
+    mockPurchases.purchasePackage.mockRejectedValue(storeError("3"));
+    const result = await setUp();
+
+    await buy(result, result.current.packs[0]);
+
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "common.error",
+      "balance.iap.notAllowedAndroid",
+    );
+  });
+
+  // Play refuses a second purchase of a pack while the first is still being
+  // finished. Nothing was charged; "try again" right away would fail the same.
+  it("says an earlier purchase of the pack is still being processed", async () => {
+    mockPurchases.purchasePackage.mockRejectedValue(storeError("6"));
+    const result = await setUp();
+
+    const outcome = await buy(result, result.current.packs[0]);
+
+    expect(outcome).toEqual({ status: "failed" });
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "common.error",
+      "balance.iap.alreadyOwned",
+    );
+    expect(track).toHaveBeenCalledWith("balance_topup_purchase_failed", {
+      product_id: "profik.credits.99",
+      error_code: "6",
+    });
   });
 });

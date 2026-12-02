@@ -14,9 +14,9 @@ const GAP_MS = 2000;
 /**
  * Waits for the server to credit a payment the app has just seen go through.
  *
- * Both ways of paying credit the balance from a webhook — Stripe's on Android,
- * RevenueCat's on iOS — so at the moment the payment sheet hands control back
- * the money may genuinely not be there yet. Nothing the cache knows can
+ * Every way of paying credits the balance from a webhook — Stripe's for the
+ * top-up form, RevenueCat's for a store purchase — so at the moment the
+ * payment sheet hands control back the money may genuinely not be there yet. Nothing the cache knows can
  * shorten that, which is why this polls rather than invalidating a tag: up to
  * five reads, two seconds apart, stopping at the first one that is higher.
  * When none is, one last read makes the screen show the server's answer
