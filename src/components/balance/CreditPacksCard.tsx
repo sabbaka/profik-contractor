@@ -3,6 +3,7 @@ import {
   useCreditPurchase,
   type CreditPurchaseResult,
 } from "@/src/features/balance/hooks";
+import { platformStore } from "@/src/features/balance/purchases";
 import { useThemeColors } from "@/src/theme";
 import { formatCredits } from "@/src/utils/currency";
 import { ShieldCheck } from "@tamagui/lucide-icons";
@@ -16,11 +17,11 @@ interface CreditPacksCardProps {
 }
 
 /**
- * The iOS top-up: the App Store credit packs, cheapest first, each with its
- * StoreKit price. Takes the place of the Stripe amount form on the Balance
- * screen, which iOS never shows — App Review guideline 3.1.1 requires credits
- * to be sold through In-App Purchase, and the screen must not point to any
- * other way to pay.
+ * The in-app top-up: the store's credit packs, cheapest first, each with the
+ * store's own price. Takes the place of the Stripe amount form on the Balance
+ * screen wherever a store sells the credits — App Review guideline 3.1.1 and
+ * Play's Payments policy both require an in-app balance to be sold through the
+ * store, and the screen must not point to any other way to pay.
  *
  * Without a RevenueCat key or a `credits` Offering it says buying is
  * unavailable rather than offering anything else. Driven by
@@ -33,6 +34,8 @@ export function CreditPacksCard({ onPurchased }: CreditPacksCardProps) {
   // With nothing to buy, "choose a pack" and "Apple processes the payment"
   // contradict the line saying buying is unavailable.
   const sellable = state !== "unavailable";
+  // The two lines that name the store and who takes the payment.
+  const onPlay = platformStore() === "google_play";
 
   return (
     <YStack
@@ -46,7 +49,9 @@ export function CreditPacksCard({ onPurchased }: CreditPacksCardProps) {
       <YStack gap={4}>
         <Text variant="h4">{t("balance.addFunds")}</Text>
         {sellable ? (
-          <Text variant="bodySm">{t("balance.iap.body")}</Text>
+          <Text variant="bodySm">
+            {onPlay ? t("balance.iap.bodyAndroid") : t("balance.iap.body")}
+          </Text>
         ) : null}
       </YStack>
 
@@ -116,7 +121,9 @@ export function CreditPacksCard({ onPurchased }: CreditPacksCardProps) {
         <XStack alignItems="flex-start" gap={8}>
           <ShieldCheck size={16} color={colors.success} />
           <Text variant="caption" flex={1}>
-            {t("balance.iap.secureBody")}
+            {onPlay
+              ? t("balance.iap.secureBodyAndroid")
+              : t("balance.iap.secureBody")}
           </Text>
         </XStack>
       ) : null}

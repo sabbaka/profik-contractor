@@ -5348,11 +5348,12 @@
             "type": "string",
             "enum": [
               "stripe",
-              "app_store"
+              "app_store",
+              "google_play"
             ],
             "nullable": true,
             "example": "app_store",
-            "description": "Where the money of a `topup` or `refund` went through: `stripe` or `app_store` (an in-app purchase). Null on internal movements, and on Stripe entries older than this field. A `topup` reads the same either way — this only says how it was paid."
+            "description": "Where the money of a `topup` or `refund` went through: `stripe`, or `app_store` / `google_play` (an in-app purchase). Null on internal movements, and on Stripe entries older than this field. A `topup` reads the same either way — this only says how it was paid."
           },
           "job": {
             "nullable": true,
@@ -5497,6 +5498,11 @@
             "description": "Profik Pro is live in the App Store. A TestFlight build of Pro shows a \"get the App Store version\" banner while this is true.",
             "example": false
           },
+          "proAndroidPlayBilling": {
+            "type": "boolean",
+            "description": "Profik Pro on Android sells credit packs through Google Play Billing. While this is false an Android build tops up through Stripe instead, as it always has.",
+            "example": false
+          },
           "minSupportedVersion": {
             "description": "The oldest version of each app, per platform, that may keep running. An app older than its entry stops at an \"update the app\" screen; null means no version is refused.",
             "allOf": [
@@ -5508,6 +5514,7 @@
         },
         "required": [
           "proAppStoreLive",
+          "proAndroidPlayBilling",
           "minSupportedVersion"
         ]
       }

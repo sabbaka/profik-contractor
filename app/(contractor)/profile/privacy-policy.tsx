@@ -1,6 +1,6 @@
 import { Text } from "@/src/components/ui/ui";
 import { FALLBACK_PRIVACY_URL } from "@/src/features/auth/terms";
-import { sellsThroughAppStore } from "@/src/features/balance/purchases";
+import { useSellingStore } from "@/src/features/balance/hooks";
 import { useThemeColors } from "@/src/theme";
 import { openLegalDocument } from "@/src/utils/openLegalDocument";
 import { ChevronLeft } from "@tamagui/lucide-icons";
@@ -25,6 +25,7 @@ function Section({ title, body }: { title: string; body: string }) {
 
 export default function PrivacyPolicyScreen() {
   const { t } = useTranslation();
+  const sellingStore = useSellingStore();
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
 
@@ -80,11 +81,14 @@ export default function PrivacyPolicyScreen() {
         />
         <Section
           title={t("privacy.balanceTitle")}
-          // Credits are bought through the App Store on iOS, Stripe elsewhere.
+          // Credits are bought through the App Store on iOS, through Google
+          // Play on Android once it is switched on, and through Stripe before.
           body={
-            sellsThroughAppStore
+            sellingStore === "app_store"
               ? t("privacy.balanceIos")
-              : t("privacy.balance")
+              : sellingStore === "google_play"
+                ? t("privacy.balanceAndroid")
+                : t("privacy.balance")
           }
         />
         <Section

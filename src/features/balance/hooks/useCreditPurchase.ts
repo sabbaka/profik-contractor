@@ -13,17 +13,18 @@ import {
   configurePurchases,
   inAppPurchasesAvailable,
   logInPurchaser,
+  platformStore,
   purchasesConfigured,
   purchasesSdk,
 } from "../purchases";
 import { waitForBalanceIncrease } from "../waitForBalanceIncrease";
 
-/** One App Store pack, ready to show and to buy. */
+/** One store pack, ready to show and to buy. */
 export interface CreditPack {
   productId: string;
   /** For display only — the server decides what a purchase credits. */
   credits: number;
-  /** StoreKit's localized price, in the App Store account's currency. */
+  /** The store's localized price, in the store account's currency. */
   priceString: string;
   price: number;
   pkg: PurchasesPackage;
@@ -46,7 +47,7 @@ export interface UseCreditPurchaseReturn {
   state: CreditPacksState;
   /** Cheapest first. */
   packs: CreditPack[];
-  /** The product being bought, while the App Store sheet or the poll runs. */
+  /** The product being bought, while the store's sheet or the poll runs. */
   purchasingId: string | null;
   reload: () => void;
   purchase: (pack: CreditPack) => Promise<CreditPurchaseResult>;
@@ -90,8 +91,8 @@ async function loadCreditPacks(): Promise<LoadedPacks> {
       .sort((a, b) => a.price - b.price);
 
     if (packs.length === 0) {
-      // A dashboard or App Store Connect problem, not the person's: say so
-      // to Sentry, where someone can fix it.
+      // A dashboard, App Store Connect or Play Console problem, not the
+      // person's: say so to Sentry, where someone can fix it.
       logError(
         new Error(`RevenueCat offering "${CREDITS_OFFERING_ID}" is empty`),
         "purchases:offering",
@@ -108,16 +109,18 @@ async function loadCreditPacks(): Promise<LoadedPacks> {
 }
 
 /**
- * Buying credits through Apple In-App Purchase, the iOS replacement for the
- * Stripe top-up (App Review guideline 3.1.1). Loads the packs of the
- * RevenueCat Offering `credits`, runs the App Store purchase, and then waits
+ * Buying credits as an in-app purchase: through Apple In-App Purchase on iOS
+ * (App Review guideline 3.1.1) and through Google Play Billing on Android
+ * (Play's Payments policy), in place of the Stripe top-up. Loads the packs of
+ * the RevenueCat Offering `credits`, runs the store's purchase, and then waits
  * for the balance to go up: the backend credits it from RevenueCat's webhook,
  * keyed by the Profik user id the purchase was made under, so the app never
  * tells the server an amount.
  *
  * A cancelled purchase is not an error and says nothing. A pending one (Ask to
- * Buy) tells the person the credits will appear once it is approved. Anything
- * else is shown in the reader's language and logged.
+ * Buy, or a slow payment on Google Play) tells the person the credits will
+ * appear once it goes through. Anything else is shown in the reader's language
+ * and logged.
  */
 export function useCreditPurchase(): UseCreditPurchaseReturn {
   const { t } = useTranslation();
@@ -179,6 +182,10 @@ export function useCreditPurchase(): UseCreditPurchaseReturn {
       });
 
       const sdk = purchasesSdk();
+      // What the ledger will call this purchase; the hook only runs where a
+      // store sells, so the fallback is never read.
+      const provider = platformStore() ?? "app_store";
+      const onPlay = provider === "google_play";
       let charged = false;
       try {
         await logInPurchaser(me.id);
@@ -192,7 +199,7 @@ export function useCreditPurchase(): UseCreditPurchaseReturn {
         track("balance_topup_payment_completed", {
           amount_kc: pack.credits,
           balance_after_kc: finalBalance,
-          provider: "app_store",
+          provider,
           product_id,
         });
         return {
@@ -201,7 +208,7 @@ export function useCreditPurchase(): UseCreditPurchaseReturn {
           newBalance: finalBalance,
         };
       } catch (error) {
-        // Past this point the App Store has taken the money and the webhook
+        // Past this point the store has taken the money and the webhook
         // credits it regardless, so "purchase failed" would only make the
         // person pay twice. The screen shows its "credits arrive shortly".
         if (charged) {
@@ -209,7 +216,7 @@ export function useCreditPurchase(): UseCreditPurchaseReturn {
           track("balance_topup_payment_completed", {
             amount_kc: pack.credits,
             balance_after_kc: me.balance,
-            provider: "app_store",
+            provider,
             product_id,
           });
           return {
@@ -233,10 +240,28 @@ export function useCreditPurchase(): UseCreditPurchaseReturn {
         if (code === codes.PAYMENT_PENDING_ERROR) {
           track("balance_topup_purchase_pending", { product_id });
           Alert.alert(
-            t("balance.iap.pendingTitle"),
-            t("balance.iap.pendingBody"),
+            onPlay
+              ? t("balance.iap.pendingTitleAndroid")
+              : t("balance.iap.pendingTitle"),
+            onPlay
+              ? t("balance.iap.pendingBodyAndroid")
+              : t("balance.iap.pendingBody"),
           );
           return { status: "pending" };
+        }
+
+        // Google Play refuses a second purchase of a pack while an earlier
+        // one is still being finished. Nothing was charged this time, and the
+        // earlier one credits on its own — "failed, try again" would be wrong
+        // on both counts.
+        if (onPlay && code === codes.PRODUCT_ALREADY_PURCHASED_ERROR) {
+          track("balance_topup_purchase_failed", {
+            product_id,
+            error_code: code,
+          });
+          logError(error, "purchases:purchase", { product_id });
+          Alert.alert(t("common.error"), t("balance.iap.alreadyOwned"));
+          return { status: "failed" };
         }
 
         track("balance_topup_purchase_failed", {
@@ -244,12 +269,15 @@ export function useCreditPurchase(): UseCreditPurchaseReturn {
           error_code: code ?? "unknown",
         });
         logError(error, "purchases:purchase", { product_id });
-        // Screen Time can switch purchases off — the one failure here the
-        // person can fix themselves, so it gets its own words.
+        // Purchases can be switched off on the device — the one failure here
+        // the person can fix themselves, so it gets its own words, and the
+        // words name the right setting for the platform.
         Alert.alert(
           t("common.error"),
           code === codes.PURCHASE_NOT_ALLOWED_ERROR
-            ? t("balance.iap.notAllowed")
+            ? onPlay
+              ? t("balance.iap.notAllowedAndroid")
+              : t("balance.iap.notAllowed")
             : t("balance.iap.purchaseFailed"),
         );
         return { status: "failed" };

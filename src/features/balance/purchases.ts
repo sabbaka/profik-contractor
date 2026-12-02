@@ -8,35 +8,86 @@ type Sdk = {
   PURCHASES_ERROR_CODE: typeof PurchasesErrorCode;
 };
 
+/** A store that sells credit packs, named as the backend's ledger names it. */
+export type PurchaseStore = "app_store" | "google_play";
+
 /**
- * The public RevenueCat SDK key for the App Store app.
+ * The store this platform's build would sell through: the App Store on iOS,
+ * Google Play on Android, none anywhere else. A function, not a constant, so
+ * a test can stand on either platform.
+ */
+export function platformStore(): PurchaseStore | null {
+  if (Platform.OS === "ios") return "app_store";
+  if (Platform.OS === "android") return "google_play";
+  return null;
+}
+
+/**
+ * The public RevenueCat SDK key of this platform's app — RevenueCat issues one
+ * per store, `appl_…` and `goog_…`.
  *
- * `EXPO_PUBLIC_*` is inlined at build time, so on EAS it has to be set as an
- * environment variable of the same name. Without one, buying credits is
- * unavailable and the Balance screen says so — iOS never falls back to Stripe,
- * which App Review guideline 3.1.1 does not allow for credits.
+ * `EXPO_PUBLIC_*` is inlined at build time, so on EAS each has to be set as an
+ * environment variable of the same name. Without the iOS one, buying credits
+ * is unavailable and the Balance screen says so — iOS never falls back to
+ * Stripe, which App Review guideline 3.1.1 does not allow for credits. Without
+ * the Android one, Android keeps its Stripe top-up — see `sellingStore`.
  *
  * Read on every call rather than once at module load, so a test can set it.
  */
 export function revenueCatKey(): string {
-  return (process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY ?? "").trim();
+  const store = platformStore();
+  const key =
+    store === "app_store"
+      ? process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY
+      : store === "google_play"
+        ? process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY
+        : undefined;
+  return (key ?? "").trim();
 }
 
-/** iOS buys credits through the App Store; every other platform through Stripe. */
-export const sellsThroughAppStore = Platform.OS === "ios";
-
-/** True when this build can sell credits through the App Store at all. */
+/** True when this build can sell credits through its platform's store at all. */
 export function inAppPurchasesAvailable(): boolean {
-  return sellsThroughAppStore && revenueCatKey() !== "";
+  return platformStore() !== null && revenueCatKey() !== "";
+}
+
+/**
+ * The store credits are sold through right now, or null for the Stripe top-up.
+ *
+ * iOS is the App Store, always. Android moves to Google Play Billing — which
+ * Play's Payments policy asks for, as App Review does of iOS — only once both
+ * halves are there: a build that carries the Android key, and the backend's
+ * `proAndroidPlayBilling` switch (`GET /app-config`), which is turned on when
+ * the Play products are live. Until then, whenever the switch cannot be read,
+ * and if the SDK failed to start, Android keeps the Stripe form: off is the
+ * side that still sells.
+ */
+export function sellingStore(playBillingOn: boolean): PurchaseStore | null {
+  const store = platformStore();
+  if (store === "app_store") return store;
+  if (
+    store === "google_play" &&
+    playBillingOn &&
+    inAppPurchasesAvailable() &&
+    !configureFailed
+  ) {
+    return store;
+  }
+  return null;
 }
 
 let configured = false;
+/**
+ * The SDK refused to start in this launch. iOS has nothing to fall back to and
+ * says buying is unavailable; Android falls back to the Stripe form rather
+ * than show packs nobody can buy — see `sellingStore`.
+ */
+let configureFailed = false;
 
 /**
  * The SDK, loaded on first use rather than imported.
  *
- * Android never sells through it, so its bundle never evaluates the module;
- * and the package ships untranspiled ESM that jest cannot parse, so every test
+ * A build without a key never evaluates the module; and the package ships
+ * untranspiled ESM that jest cannot parse, so every test
  * whose import graph reaches sign-in or sign-out would otherwise need a mock
  * of a store it never touches. Tests of the purchase flow mock the package.
  */
@@ -46,7 +97,8 @@ export function purchasesSdk(): Sdk {
 }
 
 /**
- * Configures RevenueCat once, at launch. A no-op off iOS and without a key.
+ * Configures RevenueCat once, at launch. A no-op without a key for this
+ * platform — which is every Android build made before Play Billing.
  * Anonymous until `identifyPurchaser` runs — and purchases are only offered
  * to a signed-in contractor, so none is ever made under an anonymous id.
  */
@@ -56,8 +108,15 @@ export function configurePurchases(): void {
     purchasesSdk().default.configure({ apiKey: revenueCatKey() });
     configured = true;
   } catch (error) {
+    configureFailed = true;
     logError(error, "purchases:configure");
   }
+}
+
+/** Test seam: forget what this launch has started, as a relaunch would. */
+export function resetPurchasesForTests(): void {
+  configured = false;
+  configureFailed = false;
 }
 
 /** True once `configurePurchases` has succeeded. */
